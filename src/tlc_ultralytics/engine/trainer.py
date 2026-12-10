@@ -38,16 +38,16 @@ class TLCTrainerMixin(BaseTrainer):
 
         if RANK == -1:
             # Settings
-            self._settings = overrides.pop("settings", Settings())
+            self._settings = overrides.pop("settings", Settings())  # ty: ignore[missing-union-attribute]
 
             self._settings.image_column_name = _handle_deprecated_column_name(
-                overrides.pop("image_column_name", None),
+                overrides.pop("image_column_name", None),  # ty: ignore[missing-union-attribute]
                 self._settings.image_column_name,
-                self._default_image_column_name,
+                self._default_image_column_name,  # ty: ignore[missing-attribute]
                 column_name="image_column_name",
             )
             self._settings.label_column_name = _handle_deprecated_column_name(
-                overrides.pop("label_column_name", None),
+                overrides.pop("label_column_name", None),  # ty: ignore[missing-union-attribute]
                 self._settings.label_column_name,
                 None,
                 column_name="label_column_name",
@@ -56,16 +56,16 @@ class TLCTrainerMixin(BaseTrainer):
             self._settings.verify(training=True)
 
             # Tables / data
-            if "data" not in overrides and "tables" not in overrides:
+            if "data" not in overrides and "tables" not in overrides:  # ty: ignore[unsupported-operator]
                 msg = "You must provide either `data` or `tables` to train with 3LC."
                 raise ValueError(msg)
 
-            if "data" in overrides and not isinstance(overrides["data"], (str, Path)):
+            if "data" in overrides and not isinstance(overrides["data"], (str, Path)):  # ty: ignore[not-subscriptable, unsupported-operator]
                 msg = "`data` must be a string. If you are passing tables directly, use the `tables` argument instead."
                 raise ValueError(msg)
 
             # Ensure tables is a dictionary of URLs to the table urls
-            tables = overrides.pop("tables", None)
+            tables = overrides.pop("tables", None)  # ty: ignore[missing-union-attribute]
             if tables:
                 self._tables = self._handle_tables_argument(tables)
             else:
@@ -73,7 +73,7 @@ class TLCTrainerMixin(BaseTrainer):
 
         else:  # DDP worker nodes
             try:
-                data = json.loads(overrides["data"])
+                data = json.loads(overrides["data"])  # ty: ignore[not-subscriptable]
             except json.JSONDecodeError as e:
                 msg = f"RANK {RANK} expected `data` to be a JSON string with run url, settings and tables."
                 raise ValueError(msg) from e
@@ -86,7 +86,7 @@ class TLCTrainerMixin(BaseTrainer):
             self._run = tlc.Run.from_url(data["run_url"])
             self._settings = Settings(**data["settings"])
             self._tables = data.get("tables", None)
-            overrides["data"] = data.get("data", "")
+            overrides["data"] = data.get("data", "")  # ty: ignore[invalid-assignment]
 
         super().__init__(cfg, overrides, _callbacks)
 
@@ -139,7 +139,7 @@ class TLCTrainerMixin(BaseTrainer):
         # Create a 3LC run
         description = self._settings.run_description or DEFAULT_TRAIN_RUN_DESCRIPTION
 
-        project_name = self._settings.project_name or self.data["train"].project_name
+        project_name = self._settings.project_name or self.data["train"].project_name  # ty: ignore[missing-union-attribute]
         self._run = tlc.init(
             project_name=project_name,
             description=description,
@@ -167,13 +167,14 @@ class TLCTrainerMixin(BaseTrainer):
     def _log_3lc_parameters(self):
         """Log various data as parameters to the tlc.Run."""
         if "val" in self.data:
-            val_url = str(self.data["val"].url)
+            val_url = str(self.data["val"].url)  # ty: ignore[missing-union-attribute]
         else:
-            val_url = str(self.data["test"].url)
+            val_url = str(self.data["test"].url)  # ty: ignore[missing-union-attribute]
 
         parameters = {
             **vars(self.args),  # YOLO arguments
-            "3LC/train_url": str(self.data.get("train").url),  # 3LC table used for training
+            # 3LC table used for training
+            "3LC/train_url": str(self.data.get("train").url),  # ty: ignore[missing-union-attribute]
             "3LC/val_url": val_url,  # 3LC table used for validation
             **{f"3LC/{k}": v for k, v in vars(self._settings).items()},  # 3LC settings
         }
@@ -210,7 +211,7 @@ class TLCTrainerMixin(BaseTrainer):
     def get_dataset(self):
         self.data = check_tlc_dataset(
             self.args.data,
-            self._tables,
+            self._tables,  # ty: ignore[invalid-argument-type]
             self._settings.image_column_name,
             self._settings.label_column_name,
             project_name=self._settings.project_name,
@@ -222,7 +223,7 @@ class TLCTrainerMixin(BaseTrainer):
         if "val" not in self.data:
             data_test = check_tlc_dataset(
                 self.args.data,
-                self._tables,
+                self._tables,  # ty: ignore[invalid-argument-type]
                 self._settings.image_column_name,
                 self._settings.label_column_name,
                 project_name=self._settings.project_name,
@@ -239,13 +240,13 @@ class TLCTrainerMixin(BaseTrainer):
             self.args.split = "val" if "val" in self.data else "test"
         return self.data
 
-    def build_dataset(self, table, mode="train", batch=None):
+    def build_dataset(self, table, mode="train", batch=None):  # ty: ignore[lost-keyword-for-regular-parameter]
         raise NotImplementedError("Subclasses must implement this method.")
 
     def get_validator(self, dataloader=None):
         if not dataloader:
             dataloader = self.test_loader
-        return self._validator_class(
+        return self._validator_class(  # ty: ignore[missing-attribute]
             dataloader,
             save_dir=self.save_dir,
             args=copy(self.args),
@@ -263,13 +264,13 @@ class TLCTrainerMixin(BaseTrainer):
         """
         sampler = create_sampler(dataset_path, mode, self._settings, distributed=rank != -1)
 
-        original = self._build_dataloader_module.build_dataloader
+        original = self._build_dataloader_module.build_dataloader  # ty: ignore[missing-attribute]
         loader_kwargs = {} if pin_memory else {"pin_memory": False}
-        self._build_dataloader_module.build_dataloader = partial(build_dataloader, sampler=sampler, **loader_kwargs)
+        self._build_dataloader_module.build_dataloader = partial(build_dataloader, sampler=sampler, **loader_kwargs)  # ty: ignore[missing-attribute]
         try:
             return super().get_dataloader(dataset_path, batch_size, rank, mode)
         finally:
-            self._build_dataloader_module.build_dataloader = original
+            self._build_dataloader_module.build_dataloader = original  # ty: ignore[missing-attribute]
 
     @property
     def train_validator(self):
@@ -362,7 +363,7 @@ class TLCTrainerMixin(BaseTrainer):
 
         # Mark validator for final validation (all ranks, so gathering works correctly)
         if not self._settings.collection_disable:
-            self.validator._final_validation = True
+            self.validator._final_validation = True  # ty: ignore[invalid-assignment]
 
         super().final_eval()
 
@@ -385,19 +386,19 @@ class TLCTrainerMixin(BaseTrainer):
         try:
             # curves_results format: [[px, py_curve, x_label, y_label], ...]
             # Order: [PR, F1, Precision, Recall] (indices 0-3)
-            box_curves = self.validator.metrics.box.curves_results
+            box_curves = self.validator.metrics.box.curves_results  # ty: ignore[missing-union-attribute]
             px = box_curves[1][0]  # x values (confidence) from F1 curve
 
             curves = [box_curves[1][1], box_curves[3][1], box_curves[2][1]]  # F1, Recall, Precision
             names = ["F1_score", "Recall", "Precision"]
 
             if self.args.task == "pose":
-                pose_curves = self.validator.metrics.pose.curves_results
+                pose_curves = self.validator.metrics.pose.curves_results  # ty: ignore[missing-union-attribute]
                 curves.extend([pose_curves[1][1], pose_curves[3][1], pose_curves[2][1]])
                 names.extend(["Pose_F1_score", "Pose_Recall", "Pose_Precision"])
 
             if self.args.task == "segment":
-                seg_curves = self.validator.metrics.seg.curves_results
+                seg_curves = self.validator.metrics.seg.curves_results  # ty: ignore[missing-union-attribute]
                 curves.extend([seg_curves[1][1], seg_curves[3][1], seg_curves[2][1]])
                 names.extend(["Seg_F1_score", "Seg_Recall", "Seg_Precision"])
 

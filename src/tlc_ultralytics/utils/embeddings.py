@@ -132,8 +132,8 @@ def reduce_embeddings(
 ):
     """Reduce image embeddings by a foreign table URL."""
     if foreign_table_url is None:
-        foreign_table_url = tlc.Url(tlc.active_run().constants["inputs"][0]["input_table_url"]).to_absolute(
-            tlc.active_run().url
+        foreign_table_url = tlc.Url(tlc.active_run().constants["inputs"][0]["input_table_url"]).to_absolute(  # ty: ignore[missing-union-attribute]
+            tlc.active_run().url  # ty: ignore[missing-union-attribute]
         )
 
     LOGGER.info(

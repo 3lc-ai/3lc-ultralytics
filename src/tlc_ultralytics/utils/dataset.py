@@ -72,7 +72,7 @@ def ensure_root_url_is_scanned(root_url: str | None) -> None:
     if not root_url:
         return
 
-    config = tlc.configuration.Configuration.instance()
+    config = tlc.configuration.Configuration.instance()  # ty: ignore[missing-attribute]
     root = tlc.Url(root_url).to_absolute()
     covered = [tlc.Url(config.project_root_url)] + [
         tlc.Url(entry["url"] if isinstance(entry, dict) else entry) for entry in config.scan_urls
@@ -109,7 +109,7 @@ def check_tlc_dataset(  # noqa: C901
     :param splits: List of splits to parse.
     :return: Dictionary of tables and class names
     """
-    dataset_checker, table_checker = get_dataset_functions(task)
+    dataset_checker, table_checker = get_dataset_functions(task)  # ty: ignore[invalid-argument-type]
 
     # Table creation needs a concrete name. Existing tables can resolve this default by schema role
     # below, before validation, just like annotation tasks resolve their label columns.
@@ -135,7 +135,7 @@ def check_tlc_dataset(  # noqa: C901
     if tables is None and isinstance(data, str) and data.startswith(TLC_PREFIX):
         has_prefix = True
         LOGGER.info(f"{TLC_COLORSTR}Parsing 3LC YAML file data={data} and populating tables")
-        tables = parse_3lc_yaml_file(data)
+        tables = parse_3lc_yaml_file(data)  # ty: ignore[invalid-assignment]
 
     if tables is None:
         resolved_project_name = settings.project_name if settings else project_name
@@ -158,7 +158,7 @@ def check_tlc_dataset(  # noqa: C901
                             key,
                             data_dict,
                             image_column_name=image_column_name,
-                            label_column_name=label_column_name,
+                            label_column_name=label_column_name,  # ty: ignore[invalid-argument-type]
                             project_name=resolved_project_name,
                             dataset_name=split_dataset_name,
                             table_name="initial",
@@ -175,18 +175,18 @@ def check_tlc_dataset(  # noqa: C901
         elif task in ["detect", "segment", "pose", "obb"]:
             tables = create_tables_from_yaml_file(
                 data, task=task, splits=splits, project_name=resolved_project_name, root_url=resolved_root_url
-            )
+            )  # ty: ignore[invalid-assignment]
 
         # Get the latest version when inferring
-        for key, table in tables.items():
-            tables[key] = table.latest()
+        for key, table in tables.items():  # ty: ignore[missing-union-attribute]
+            tables[key] = table.latest()  # ty: ignore[invalid-assignment, missing-union-attribute]
 
-            if tables[key] != table:
+            if tables[key] != table:  # ty: ignore[not-subscriptable]
                 LOGGER.info(
-                    f"{colorstr(key)}: Using latest version of table from {data}: {table.url} -> {tables[key].url}"
+                    f"{colorstr(key)}: Using latest version of table from {data}: {table.url} -> {tables[key].url}"  # ty: ignore[missing-union-attribute, not-subscriptable]
                 )
             else:
-                LOGGER.info(f"{colorstr(key)}: Using initial version of table from {data}: {tables[key].url}")
+                LOGGER.info(f"{colorstr(key)}: Using initial version of table from {data}: {tables[key].url}")  # ty: ignore[missing-union-attribute, not-subscriptable]
 
     else:
         # LOGGER.info(f"{TLC_COLORSTR}Using data directly from tables")
@@ -219,7 +219,7 @@ def check_tlc_dataset(  # noqa: C901
                 continue
 
             source = "3LC YAML file" if has_prefix else "provided tables"
-            LOGGER.info(f"{colorstr(key)}: Using table {tables[key].url} from {source}")
+            LOGGER.info(f"{colorstr(key)}: Using table {tables[key].url} from {source}")  # ty: ignore[missing-union-attribute]
 
     if not tables:
         raise ValueError("No tables were found for the requested dataset splits.")
@@ -227,9 +227,9 @@ def check_tlc_dataset(  # noqa: C901
 
     # Resolve once, before validation, and propagate the names to trainers and validators. All
     # splits share one Settings object, so they must use the same resolved column names.
-    image_column_name = resolve_image_column(tables[first_split], image_column_name)
+    image_column_name = resolve_image_column(tables[first_split], image_column_name)  # ty: ignore[invalid-argument-type]
     if task == "classify":
-        label_column_name = resolve_classification_label_column(tables[first_split], label_column_name)
+        label_column_name = resolve_classification_label_column(tables[first_split], label_column_name)  # ty: ignore[invalid-argument-type]
     if settings is not None:
         settings.image_column_name = image_column_name
         if task == "classify":
@@ -242,11 +242,11 @@ def check_tlc_dataset(  # noqa: C901
         if task == "classify":
             required_columns.append(label_column_name)
         for column in required_columns:
-            if column not in table.rows_schema.values:
+            if column not in table.rows_schema.values:  # ty: ignore[missing-union-attribute]
                 raise ValueError(
-                    f"Split '{key}' in table {table.url} is missing resolved column '{column}'. "
+                    f"Split '{key}' in table {table.url} is missing resolved column '{column}'. "  # ty: ignore[missing-union-attribute]
                     f"All splits must use the same column names as split '{first_split}'. "
-                    f"Available columns: {', '.join(table.rows_schema.values)}."
+                    f"Available columns: {', '.join(table.rows_schema.values)}."  # ty: ignore[missing-union-attribute]
                 )
         if table_checker is not None:
             table_checker(table, image_column_name, label_column_name)
@@ -257,28 +257,31 @@ def check_tlc_dataset(  # noqa: C901
     # below and to dataset construction downstream, so write it back into both the local variable and
     # `settings` (which the trainer/validator read when building datasets).
     if task in ("detect", "segment", "pose", "obb"):
-        label_column_name = resolve_annotation_label_path(tables[first_split], label_column_name, task)
+        label_column_name = resolve_annotation_label_path(tables[first_split], label_column_name, task)  # ty: ignore[invalid-argument-type]
         if settings is not None:
             settings.label_column_name = label_column_name
 
-    value_map = get_value_map_from_table(tables[first_split], label_column_name, task)
-    names = tlc.helpers.SchemaHelper.to_simple_value_map(value_map)
+    value_map = get_value_map_from_table(tables[first_split], label_column_name, task)  # ty: ignore[invalid-argument-type]
+    names = tlc.helpers.SchemaHelper.to_simple_value_map(value_map)  # ty: ignore[invalid-argument-type]
     if task == "pose":
-        kpt_shape = tlc.helpers.KeypointHelper.get_keypoint_shape_from_table(tables[first_split], label_column_name)
-        flip_idx = tlc.helpers.KeypointHelper.get_flip_indices_from_table(tables[first_split], label_column_name)
+        kpt_shape = tlc.helpers.KeypointHelper.get_keypoint_shape_from_table(tables[first_split], label_column_name)  # ty: ignore[invalid-argument-type]
+        flip_idx = tlc.helpers.KeypointHelper.get_flip_indices_from_table(tables[first_split], label_column_name)  # ty: ignore[invalid-argument-type]
         keypoint_attributes = tlc.helpers.KeypointHelper.get_keypoint_attributes_from_table(
-            tables[first_split], label_column_name
+            tables[first_split],  # ty: ignore[invalid-argument-type]
+            label_column_name,  # ty: ignore[invalid-argument-type]
         )
-        lines = tlc.helpers.KeypointHelper.get_lines_from_table(tables[first_split], label_column_name)
+        lines = tlc.helpers.KeypointHelper.get_lines_from_table(tables[first_split], label_column_name)  # ty: ignore[invalid-argument-type]
         line_attributes = tlc.helpers.KeypointHelper.get_line_attributes_from_table(
-            tables[first_split], label_column_name
+            tables[first_split],  # ty: ignore[invalid-argument-type]
+            label_column_name,  # ty: ignore[invalid-argument-type]
         )
-        triangles = tlc.helpers.KeypointHelper.get_triangles_from_table(tables[first_split], label_column_name)
+        triangles = tlc.helpers.KeypointHelper.get_triangles_from_table(tables[first_split], label_column_name)  # ty: ignore[invalid-argument-type]
         triangle_attributes = tlc.helpers.KeypointHelper.get_triangle_attributes_from_table(
-            tables[first_split], label_column_name
+            tables[first_split],  # ty: ignore[invalid-argument-type]
+            label_column_name,  # ty: ignore[invalid-argument-type]
         )
-        oks_sigmas = tlc.helpers.KeypointHelper.get_oks_sigmas_from_table(tables[first_split], label_column_name)
-        points = tlc.helpers.KeypointHelper.get_points_from_table(tables[first_split], label_column_name)
+        oks_sigmas = tlc.helpers.KeypointHelper.get_oks_sigmas_from_table(tables[first_split], label_column_name)  # ty: ignore[invalid-argument-type]
+        points = tlc.helpers.KeypointHelper.get_points_from_table(tables[first_split], label_column_name)  # ty: ignore[invalid-argument-type]
     else:
         kpt_shape = [17, 3]  # yolo default
         flip_idx, keypoint_attributes, lines, line_attributes, triangles, triangle_attributes, oks_sigmas, points = (
@@ -299,8 +302,8 @@ def check_tlc_dataset(  # noqa: C901
         if split == first_split:
             continue
 
-        split_value_map = get_value_map_from_table(split_table, label_column_name, task)
-        split_names = tlc.helpers.SchemaHelper.to_simple_value_map(split_value_map)
+        split_value_map = get_value_map_from_table(split_table, label_column_name, task)  # ty: ignore[invalid-argument-type]
+        split_names = tlc.helpers.SchemaHelper.to_simple_value_map(split_value_map)  # ty: ignore[invalid-argument-type]
 
         if split_names is None:
             raise ValueError(f"Failed to get value map for table with Url: {tables[split].url}")
@@ -356,7 +359,7 @@ def check_tlc_dataset(  # noqa: C901
             ret["oks_sigmas"] = oks_sigmas
         if points is not None:
             ret["points"] = points
-    return ret  # ty: ignore[invalid-return-type]
+    return ret  # ty: ignore[invalid-explicit-return]
 
 
 def _resolve_role_column(
@@ -592,10 +595,10 @@ def get_value_map_from_table(
         try:
             ann = AnnotationHelper.get(table, column_name)
             assert ann.label_path is not None
-            return table.get_value_map(ann.label_path)  # ty: ignore[invalid-return-type]
+            return table.get_value_map(ann.label_path)  # ty: ignore[invalid-explicit-return]
         except (AssertionError, KeyError, ValueError) as e:
             raise ValueError("Failed to get value map from table") from e
-    return table.get_value_map(resolve_label_value_path(table, label_column_name))  # ty: ignore[invalid-return-type]
+    return table.get_value_map(resolve_label_value_path(table, label_column_name))  # ty: ignore[invalid-explicit-return]
 
 
 class IdentityDict(dict):
@@ -670,7 +673,7 @@ def map_label(
     column = label_column_name.split(".")[0]
     try:
         value_map = tlc.helpers.SchemaHelper.to_simple_value_map(
-            get_value_map_from_table(table, label_column_name, task)
+            get_value_map_from_table(table, label_column_name, task)  # ty: ignore[invalid-argument-type]
         )
     except Exception:
         value_map = None
@@ -840,7 +843,7 @@ def _get_existing_table(
 
 
 @overload
-def create_tables_from_yaml_file(
+def create_tables_from_yaml_file(  # ty: ignore[inconsistent-overload-implementation]
     dataset: str,
     task: Literal["detect", "segment", "obb"],
     autodownload: bool = True,
@@ -853,7 +856,7 @@ def create_tables_from_yaml_file(
 
 
 @overload
-def create_tables_from_yaml_file(
+def create_tables_from_yaml_file(  # ty: ignore[inconsistent-overload-implementation]
     dataset: str,
     task: Literal["pose"],
     autodownload: bool = True,

@@ -16,7 +16,7 @@ class TLCClassificationTrainer(TLCTrainerMixin, yolo.classify.ClassificationTrai
     _validator_class = TLCClassificationValidator
     _build_dataloader_module = ultralytics.models.yolo.classify.train
 
-    def build_dataset(self, table, mode="train", batch=None):
+    def build_dataset(self, table, mode="train", batch=None):  # ty: ignore[lost-keyword-for-regular-parameter]
         exclude_zero = mode == "val" and self._settings.exclude_zero_weight_collection
 
         return TLCClassificationDataset(

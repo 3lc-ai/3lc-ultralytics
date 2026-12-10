@@ -70,7 +70,7 @@ class TLCDatasetMixin:
     def __getitem__(self, index):
         """Get the item at the given index, add the example id to the sample for use in metrics collection."""
         example_id = self._index_to_example_id(index)
-        sample = super().__getitem__(index)
+        sample = super().__getitem__(index)  # ty: ignore[missing-attribute]
         sample["example_id"] = example_id
         return sample
 
@@ -140,7 +140,7 @@ class TLCDatasetMixin:
 
         self._warned_missing_image_dimensions = True
         LOGGER.warning(
-            f"{colorstr(self.prefix + ':')} Table {self.table.url.to_str()} contains annotations with "
+            f"{colorstr(self.prefix + ':')} Table {self.table.url.to_str()} contains annotations with "  # ty: ignore[missing-attribute]
             "non-positive image dimensions. Falling back to reading the dimensions from the image files, "
             "which is slower. This usually means the Table was created without valid image dimensions - "
             "consider re-creating it so the dimensions are stored."
@@ -245,7 +245,7 @@ class TLCDatasetMixin:
             cache_url.write_text(json.dumps(content, indent=2))
         except OSError as e:
             LOGGER.warning(
-                f"{colorstr(self.prefix + ':')} Could not write the images cache to {cache_url.to_str()} "
+                f"{colorstr(self.prefix + ':')} Could not write the images cache to {cache_url.to_str()} "  # ty: ignore[missing-attribute]
                 f"({e}). Skipping caching and continuing without a persisted cache. This is usually caused by "
                 "a stale file where the cache directory should be, or a read-only or full filesystem."
             )
@@ -261,7 +261,8 @@ class TLCDatasetMixin:
         """
 
         image_paths = [
-            self._absolutize_image_url(row[self._image_column_name], self.table.url) for row in self.table.table_rows
+            self._absolutize_image_url(row[self._image_column_name], self.table.url)  # ty: ignore[invalid-argument-type, missing-attribute]
+            for row in self.table.table_rows
         ]
 
         cache_key = self._get_cache_key(image_paths)
@@ -274,7 +275,7 @@ class TLCDatasetMixin:
 
         if cached_example_ids is not None:
             corrupt_example_ids, missing_example_ids = cached_example_ids
-            LOGGER.info(f"{colorstr(self.prefix)}: Loaded cached images.")
+            LOGGER.info(f"{colorstr(self.prefix)}: Loaded cached images.")  # ty: ignore[missing-attribute]
         else:
             corrupt_example_ids, missing_example_ids = self._get_invalid_example_ids_from_table(image_paths)
             self._save_cached_example_ids(cache_path, image_hash, corrupt_example_ids, missing_example_ids)
@@ -320,7 +321,7 @@ class TLCDatasetMixin:
         :yield: Valid example IDs
         """
         invalid_set = set(invalid_example_ids)
-        weight_column_name = self.table.weights_column_name if self._exclude_zero else None
+        weight_column_name = self.table.weights_column_name if self._exclude_zero else None  # ty: ignore[missing-attribute]
 
         excluded_count = 0
 
@@ -338,7 +339,7 @@ class TLCDatasetMixin:
 
         if excluded_count > 0:
             percentage_excluded = excluded_count / len(self.table) * 100
-            colored_prefix = colorstr(self.prefix + ":")
+            colored_prefix = colorstr(self.prefix + ":")  # ty: ignore[missing-attribute]
             LOGGER.info(
                 f"{colored_prefix} Excluded {excluded_count} ({percentage_excluded:.2f}% of the table) "
                 "zero-weight rows."
@@ -353,7 +354,7 @@ class TLCDatasetMixin:
         corrupt_example_ids, missing_example_ids = [], []
         verified_count, corrupt_count, missing_count = 0, 0, 0
         corrupt_msgs, missing_msgs = [], []
-        colored_prefix = colorstr(self.prefix + ":")
+        colored_prefix = colorstr(self.prefix + ":")  # ty: ignore[missing-attribute]
         desc = f"{colored_prefix} Preparing data from {self.table.url.to_str()}"
 
         def verify_image_path(im_file: str) -> tuple[bool, bool, bool, str]:

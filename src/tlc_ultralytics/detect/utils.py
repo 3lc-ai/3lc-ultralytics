@@ -162,9 +162,9 @@ def construct_bbox_struct(
         for pred in predicted_annotations:
             label = pred["category_id"]
             if inverse_label_mapping is not None:
-                label = inverse_label_mapping[label]
-            labels.append(int(label))
-            confidences.append(float(pred["score"]))
+                label = inverse_label_mapping[label]  # ty: ignore[invalid-argument-type]
+            labels.append(int(label))  # ty: ignore[invalid-argument-type]
+            confidences.append(float(pred["score"]))  # ty: ignore[invalid-argument-type]
 
         bb2d = BoundingBoxes2D(
             bounding_boxes=cxywh_norm,
@@ -172,8 +172,8 @@ def construct_bbox_struct(
             normalized=True,
             image_width=image_width,
             image_height=image_height,
-            labels=labels,
-            confidences=confidences,
+            labels=labels,  # ty: ignore[invalid-argument-type]
+            confidences=confidences,  # ty: ignore[invalid-argument-type]
         )
 
     return bb2d.to_row()

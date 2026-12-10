@@ -193,7 +193,7 @@ class Settings:
             env_var = cls._field_to_env_var(_field)
             env_value = os.getenv(env_var, None)
             if env_value is not None:
-                value = Settings._parse_env_var(env_var, env_value, _field.type)
+                value = Settings._parse_env_var(env_var, env_value, _field.type)  # ty: ignore[invalid-argument-type]
                 kwargs[_field.name] = value
 
         instance = cls(**kwargs)

@@ -38,7 +38,7 @@ class TLCYOLOPoseDataset(BaseTLCYOLODataset):
         self._post_init()
 
     def _get_label_from_row(self, im_file: str, row: Any, example_id: int) -> dict[str, Any]:
-        pose_root = self._label_column_name.split(".")[0]
+        pose_root = self._label_column_name.split(".")[0]  # ty: ignore[missing-union-attribute]
         label_column_value = row[pose_root]
 
         # Desired fixed K from dataset config (default 17) for empty-case shapes
@@ -77,7 +77,7 @@ class TLCYOLOPoseDataset(BaseTLCYOLODataset):
             kp_stack = np.zeros((0, K_cfg, 3), dtype=np.float32)
         else:
             mapped_list = [
-                map_label(self._class_map, v, self.table, self._label_column_name, "pose", example_id)
+                map_label(self._class_map, v, self.table, self._label_column_name, "pose", example_id)  # ty: ignore[invalid-argument-type]
                 for v in labels.tolist()
             ]
             cls_arr = np.asarray(mapped_list, dtype=np.float32).reshape(-1, 1)

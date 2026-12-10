@@ -4,7 +4,7 @@ import random
 
 from sentry_sdk import profiler
 
-profiler.transaction_profiler.random = random.Random()
+profiler.transaction_profiler.random = random.Random()  # ty: ignore[invalid-assignment]
 
 from importlib.metadata import PackageNotFoundError, version
 

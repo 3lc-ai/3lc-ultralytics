@@ -26,7 +26,7 @@ class v8UnreducedPoseLoss(v8PoseLoss):
         self,
         preds: dict[str, torch.Tensor] | tuple[torch.Tensor, dict[str, torch.Tensor]],
         batch: dict[str, torch.Tensor],
-    ) -> dict[str, torch.Tensor]:
+    ) -> dict[str, torch.Tensor]:  # ty: ignore[incompatible-method-override]
         """Calculate unreduced losses for box, cls, dfl, pose (kpts), and kobj.
 
         Returns a dict of tensors shaped (batch, num_anchors) for each component.
@@ -39,7 +39,7 @@ class v8UnreducedPoseLoss(v8PoseLoss):
 
         dtype = pred_scores.dtype
         batch_size = pred_scores.shape[0]
-        imgsz = torch.tensor(feats[0].shape[2:], device=self.device, dtype=dtype) * self.stride[0]
+        imgsz = torch.tensor(feats[0].shape[2:], device=self.device, dtype=dtype) * self.stride[0]  # ty: ignore[not-subscriptable]
         anchor_points, stride_tensor = self.make_anchors(feats)
 
         # Targets
@@ -147,17 +147,17 @@ class v8UnreducedPoseLoss(v8PoseLoss):
         }
 
         if self.training:
-            cls_weight = self.hyp.cls if hasattr(self.hyp, "cls") else self.hyp["cls"]
-            box_weight = self.hyp.box if hasattr(self.hyp, "box") else self.hyp["box"]
-            dfl_weight = self.hyp.dfl if hasattr(self.hyp, "dfl") else self.hyp["dfl"]
-            pose_weight = self.hyp.pose if hasattr(self.hyp, "pose") else self.hyp["pose"]
-            kobj_weight = self.hyp.kobj if hasattr(self.hyp, "kobj") else self.hyp["kobj"]
+            cls_weight = self.hyp.cls if hasattr(self.hyp, "cls") else self.hyp["cls"]  # ty: ignore[invalid-argument-type]
+            box_weight = self.hyp.box if hasattr(self.hyp, "box") else self.hyp["box"]  # ty: ignore[invalid-argument-type]
+            dfl_weight = self.hyp.dfl if hasattr(self.hyp, "dfl") else self.hyp["dfl"]  # ty: ignore[invalid-argument-type]
+            pose_weight = self.hyp.pose if hasattr(self.hyp, "pose") else self.hyp["pose"]  # ty: ignore[invalid-argument-type]
+            kobj_weight = self.hyp.kobj if hasattr(self.hyp, "kobj") else self.hyp["kobj"]  # ty: ignore[invalid-argument-type]
             losses["loss"] = (
                 cls_weight * cls_loss
-                + box_weight * box_loss_full
-                + dfl_weight * dfl_loss_full
-                + pose_weight * pose_loss_full
-                + kobj_weight * kobj_loss_full
+                + box_weight * box_loss_full  # ty: ignore[unsupported-operator]
+                + dfl_weight * dfl_loss_full  # ty: ignore[unsupported-operator]
+                + pose_weight * pose_loss_full  # ty: ignore[unsupported-operator]
+                + kobj_weight * kobj_loss_full  # ty: ignore[unsupported-operator]
             )
 
         return losses
@@ -187,7 +187,7 @@ def apply_oks_sigmas(criterion, model):
 
     for sub_criterion in (criterion, getattr(criterion, "one2many", None), getattr(criterion, "one2one", None)):
         if getattr(sub_criterion, "keypoint_loss", None) is not None:
-            sigmas = torch.as_tensor(oks_sigmas, device=sub_criterion.device, dtype=torch.float32)
-            sub_criterion.keypoint_loss = KeypointLoss(sigmas=sigmas)
+            sigmas = torch.as_tensor(oks_sigmas, device=sub_criterion.device, dtype=torch.float32)  # ty: ignore[missing-union-attribute]
+            sub_criterion.keypoint_loss = KeypointLoss(sigmas=sigmas)  # ty: ignore[invalid-assignment]
 
     return criterion

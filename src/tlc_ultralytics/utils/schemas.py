@@ -83,9 +83,9 @@ def _reduced_image_embeddings_schema(n_components: int, method: str) -> tlc.Sche
         shape=(n_components,),
         writable=False,
     )
-    schema.size0.display_name = f"{method} component"
-    schema.size0.description = f"The size-n dimension of the {method} embedding"
-    schema.size0.number_role = number_role_mapping.get(n_components, f"{method} Component")
+    schema.size0.display_name = f"{method} component"  # ty: ignore[invalid-assignment]
+    schema.size0.description = f"The size-n dimension of the {method} embedding"  # ty: ignore[invalid-assignment]
+    schema.size0.number_role = number_role_mapping.get(n_components, f"{method} Component")  # ty: ignore[invalid-assignment]
     return schema
 
 

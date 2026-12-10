@@ -49,7 +49,7 @@ def get_or_create_cls_table(
         label_overrides = None
 
     return tlc.Table.from_image_folder(
-        root=data_dict[key],
+        root=data_dict[key],  # ty: ignore[invalid-argument-type]
         image_column_name=image_column_name,
         label_column_name=label_column_name,
         project_name=project_name,
@@ -60,7 +60,7 @@ def get_or_create_cls_table(
         if_exists="reuse",
         add_weight_column=True,
         description="Created with 3LC YOLO integration",
-        label_overrides=label_overrides,
+        label_overrides=label_overrides,  # ty: ignore[invalid-argument-type]
     )
 
 

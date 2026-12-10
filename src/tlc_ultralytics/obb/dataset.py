@@ -91,7 +91,7 @@ class TLCOBBDataset(BaseTLCYOLODataset):
         self._post_init()
 
     def _get_label_from_row(self, im_file: str, row: Any, example_id: int) -> dict[str, Any]:
-        label_root = self._label_column_name.split(".")[0]
+        label_root = self._label_column_name.split(".")[0]  # ty: ignore[missing-union-attribute]
         instances = OrientedBoundingBoxes2D.from_row(row[label_root])
 
         # The coordinate-space bounds carry the image dimensions; fall back to the real image
@@ -103,7 +103,7 @@ class TLCOBBDataset(BaseTLCYOLODataset):
         # Unlabeled rows come back with `labels=None`
         labels = instances.labels if instances.labels is not None else np.zeros(0, dtype=np.float32)
         mapped = [
-            map_label(self._class_map, v, self.table, self._label_column_name, "obb", example_id)
+            map_label(self._class_map, v, self.table, self._label_column_name, "obb", example_id)  # ty: ignore[invalid-argument-type]
             for v in labels.tolist()
         ]
         cls_arr = np.asarray(mapped, dtype=np.float32).reshape(-1, 1)
@@ -115,8 +115,8 @@ class TLCOBBDataset(BaseTLCYOLODataset):
             r_deg = r * 180 / np.pi  # cv2.boxPoints expects degrees
             # Build the corners in pixel space, then normalize each coordinate by the image size.
             corner_points = cv2.boxPoints(((float(cx), float(cy)), (float(sx), float(sy)), float(r_deg)))
-            corner_points[:, 0] /= image_width
-            corner_points[:, 1] /= image_height
+            corner_points[:, 0] /= image_width  # ty: ignore[unsupported-operator]
+            corner_points[:, 1] /= image_height  # ty: ignore[unsupported-operator]
             segments.append(corner_points)
             boxes.append(corner_points_to_xywh(corner_points))
 

@@ -34,7 +34,7 @@ class _DummyImageFolder:
         return [str(i) for i in range(max(label for _, label in self._samples) + 1)] if self._samples else []
 
 
-class TLCClassificationDataset(TLCDatasetMixin, ClassificationDataset):
+class TLCClassificationDataset(TLCDatasetMixin, ClassificationDataset):  # ty: ignore[lost-keyword-for-regular-parameter]
     """
     Initialize 3LC classification dataset for use in YOLO classification.
 
@@ -77,7 +77,7 @@ class TLCClassificationDataset(TLCDatasetMixin, ClassificationDataset):
         import torchvision
 
         OriginalImageFolder = torchvision.datasets.ImageFolder
-        torchvision.datasets.ImageFolder = partial(_DummyImageFolder, samples=self.samples)
+        torchvision.datasets.ImageFolder = partial(_DummyImageFolder, samples=self.samples)  # ty: ignore[invalid-assignment]
 
         try:
             # The parent treats `root` as a filesystem path, so pass the Table's URL instead of the Table itself.

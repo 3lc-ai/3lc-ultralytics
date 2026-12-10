@@ -18,7 +18,7 @@ class UnreducedBboxLoss(BboxLoss):
         target_scores: torch.Tensor,
         target_scores_sum: float,
         fg_mask: torch.Tensor,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
+    ) -> tuple[torch.Tensor, torch.Tensor]:  # ty: ignore[incompatible-method-override]
         """Forward pass computing IoU and DFL losses.
 
         :param pred_dist: Predicted distribution tensor
@@ -68,7 +68,7 @@ class v8UnreducedDetectionLoss(v8DetectionLoss):
         self.bbox_loss = UnreducedBboxLoss(m.reg_max)
         self.training = training
 
-    def __call__(self, preds, batch) -> dict[str, torch.Tensor]:
+    def __call__(self, preds, batch) -> dict[str, torch.Tensor]:  # ty: ignore[incompatible-method-override]
         """Calculate unreduced losses for box, cls and dfl.
 
         :param preds: Model predictions
@@ -85,7 +85,7 @@ class v8UnreducedDetectionLoss(v8DetectionLoss):
 
         dtype = pred_scores.dtype
         batch_size = pred_scores.shape[0]
-        imgsz = torch.tensor(feats[0].shape[2:], device=self.device, dtype=dtype) * self.stride[0]
+        imgsz = torch.tensor(feats[0].shape[2:], device=self.device, dtype=dtype) * self.stride[0]  # ty: ignore[not-subscriptable]
         anchor_points, stride_tensor = make_anchors(feats, self.stride, 0.5)
 
         # Targets
@@ -141,9 +141,9 @@ class v8UnreducedDetectionLoss(v8DetectionLoss):
             losses["dfl_loss"] = dfl_loss_full
 
         if self.training:
-            cls_weight = self.hyp.cls if hasattr(self.hyp, "cls") else self.hyp["cls"]
-            box_weight = self.hyp.box if hasattr(self.hyp, "box") else self.hyp["box"]
-            dfl_weight = self.hyp.dfl if hasattr(self.hyp, "dfl") else self.hyp["dfl"]
-            losses["loss"] = cls_loss * cls_weight + box_loss_full * box_weight + dfl_loss_full * dfl_weight
+            cls_weight = self.hyp.cls if hasattr(self.hyp, "cls") else self.hyp["cls"]  # ty: ignore[invalid-argument-type]
+            box_weight = self.hyp.box if hasattr(self.hyp, "box") else self.hyp["box"]  # ty: ignore[invalid-argument-type]
+            dfl_weight = self.hyp.dfl if hasattr(self.hyp, "dfl") else self.hyp["dfl"]  # ty: ignore[invalid-argument-type]
+            losses["loss"] = cls_loss * cls_weight + box_loss_full * box_weight + dfl_loss_full * dfl_weight  # ty: ignore[unsupported-operator]
 
         return losses
