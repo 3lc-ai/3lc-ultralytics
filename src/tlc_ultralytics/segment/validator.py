@@ -54,7 +54,7 @@ class TLCSegmentationValidator(TLCDetectionValidator, SegmentationValidator):
     def check_dataset(self, *args, **kwargs):
         return check_tlc_dataset(*args, task="segment", settings=self._settings, **kwargs)
 
-    def postprocess(self, preds: list[torch.Tensor]) -> list[dict[str, torch.Tensor]]:
+    def postprocess(self, preds: list[torch.Tensor]) -> list[dict[str, torch.Tensor]]:  # ty: ignore[incompatible-method-override]
         """Post-process predictions, mirroring `SegmentationValidator.postprocess`.
 
         Each image's prototypes and mask coefficients are stashed on the way, so `_scale_filtered_pred` can build
@@ -94,7 +94,7 @@ class TLCSegmentationValidator(TLCDetectionValidator, SegmentationValidator):
 
     def _scale_filtered_pred(self, i, filtered, pbatch):
         """Scale image `i`'s filtered predictions and RLE-encode their masks at the original image resolution."""
-        proto, coefficients = self._mask_sources[i]
+        proto, coefficients = self._mask_sources[i]  # ty: ignore[not-subscriptable]
 
         # `DetectionValidator.scale_preds` scales the boxes only; `SegmentationValidator`'s would scale the
         # quarter-resolution masks being replaced here.
@@ -104,7 +104,7 @@ class TLCSegmentationValidator(TLCDetectionValidator, SegmentationValidator):
             coefficients[filtered[PREDICTION_INDEX]],
             filtered["bboxes"],  # model-input coords, as `crop_mask` expects; `scaled["bboxes"]` are not
             pbatch,
-        )
+        )  # ty: ignore[invalid-assignment]
         return scaled
 
     def _rles_at_original_resolution(
@@ -149,7 +149,7 @@ class TLCSegmentationValidator(TLCDetectionValidator, SegmentationValidator):
             if chunk.is_cuda:
                 rles.extend(rles_from_column_major_masks(chunk, h, w))
             else:
-                rles.extend(SegmentationHelper.rles_from_masks(chunk.cpu().numpy().transpose(2, 1, 0)))
+                rles.extend(SegmentationHelper.rles_from_masks(chunk.cpu().numpy().transpose(2, 1, 0)))  # ty: ignore[invalid-argument-type]
             del chunk
 
         return rles
@@ -160,8 +160,8 @@ class TLCSegmentationValidator(TLCDetectionValidator, SegmentationValidator):
         }
 
         segment_schema = SegmentationMasks.schema(
-            classes=self.data["names_3lc"],
-            per_instance_schemas=instance_properties_structure,
+            classes=self.data["names_3lc"],  # ty: ignore[not-subscriptable]
+            per_instance_schemas=instance_properties_structure,  # ty: ignore[invalid-argument-type]
             writable=False,
         )
 

@@ -44,7 +44,7 @@ class YOLO(YOLOBase):
             return False
 
         ultralytics_check_pip_update_available = ultralytics.utils.checks.check_pip_update_available
-        ultralytics.utils.checks.check_pip_update_available = check_pip_update_available_return_false
+        ultralytics.utils.checks.check_pip_update_available = check_pip_update_available_return_false  # ty: ignore[invalid-assignment]
 
         # Ensure 'model' key exists in overrides (may be cleared after previous train() call)
         if "model" not in self.overrides:
@@ -139,7 +139,7 @@ class YOLO(YOLOBase):
         # in-process reducer can report fit/transform phases. Remove when native
         # 3LC reduction of variable-length embedding list columns ships upstream.
         if progress_callback is not None:
-            settings._reduction_progress_callback = progress_callback
+            settings._reduction_progress_callback = progress_callback  # ty: ignore[missing-attribute]
 
         # Build a uniform {split: val_kwargs} mapping so both the data+splits and
         # tables branches share a single iteration loop.
@@ -172,9 +172,9 @@ class YOLO(YOLOBase):
             ) and tlc.active_run() is not None:
                 from tlc_ultralytics.utils._instance_reduce import _clear_fitted_reducers
 
-                _clear_fitted_reducers(tlc.active_run().url.to_str())
+                _clear_fitted_reducers(tlc.active_run().url.to_str())  # ty: ignore[missing-union-attribute]
 
-        tlc.active_run().set_status_completed()
+        tlc.active_run().set_status_completed()  # ty: ignore[missing-union-attribute]
 
         return results_dict
 

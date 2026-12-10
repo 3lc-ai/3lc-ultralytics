@@ -79,10 +79,10 @@ class TLCValidatorMixin(BaseValidator):
         # Settings can be passed as an argument directly to the validator, or as a keyword from the trainer
         self._settings = settings or kwargs.get("args", {}).pop("settings", None) or Settings()
 
-        self._settings.image_column_name = _handle_deprecated_column_name(
+        self._settings.image_column_name = _handle_deprecated_column_name(  # ty: ignore[invalid-assignment]
             image_column_name,
             self._settings.image_column_name,
-            self._default_image_column_name,
+            self._default_image_column_name,  # ty: ignore[missing-attribute]
             column_name="image_column_name",
         )
         self._settings.label_column_name = _handle_deprecated_column_name(
@@ -126,7 +126,7 @@ class TLCValidatorMixin(BaseValidator):
 
         if not self._training:
             # Set up dataset checking bypass before calling check_dataset
-            self.data = self.check_dataset(
+            self.data = self.check_dataset(  # ty: ignore[missing-attribute]
                 self.args.data,
                 {self.args.split: self._table} if self._table is not None else None,
                 self._settings.image_column_name,
@@ -141,14 +141,15 @@ class TLCValidatorMixin(BaseValidator):
             # Reuse active run only if it has the same project name (if a different run is active)
             if self._settings.project_name:
                 project_name = self._settings.project_name
-                first_split = next(iter(self.data.keys()))
+                first_split = next(iter(self.data.keys()))  # ty: ignore[missing-union-attribute]
             else:
-                first_split = next(iter(self.data.keys()))
-                project_name = self.data[first_split].project_name
+                first_split = next(iter(self.data.keys()))  # ty: ignore[missing-union-attribute]
+                project_name = self.data[first_split].project_name  # ty: ignore[not-subscriptable]
                 LOGGER.info(f"{TLC_COLORSTR}Using project name '{project_name}' from the provided table to create run.")
 
-            if tlc.active_run() and tlc.active_run().project_name == project_name:
-                self._run = tlc.active_run()
+            active_run = tlc.active_run()
+            if active_run and active_run.project_name == project_name:
+                self._run = active_run
                 run_name = self._run.url.parts[-1]
                 LOGGER.info(f"{TLC_COLORSTR}Using active run named '{run_name}' in project {self._run.project_name}.")
             else:
@@ -163,12 +164,12 @@ class TLCValidatorMixin(BaseValidator):
                 )
 
         if self.args.task == "pose" and not self._training:
-            table_sigmas = self.data.get("oks_sigmas")
+            table_sigmas = self.data.get("oks_sigmas")  # ty: ignore[missing-union-attribute]
             if table_sigmas is not None and isinstance(table_sigmas, list):
                 table_sigmas_rounded = [round(x, 2) for x in table_sigmas]
                 LOGGER.info(f"{TLC_COLORSTR}Using OKS sigmas: {table_sigmas_rounded} from Table for validation")
 
-        self.metrics.run_url = self._run.url
+        self.metrics.run_url = self._run.url  # ty: ignore[missing-attribute]
 
     def __call__(self, trainer=None, model=None):
         # COCO/LVIS JSON evaluation assumes on-disk annotation JSON files, which is incompatible with
@@ -198,7 +199,7 @@ class TLCValidatorMixin(BaseValidator):
 
         if trainer:
             self._should_collect = (
-                not self._settings.collection_disable and self._epoch + 1 in trainer._metrics_collection_epochs
+                not self._settings.collection_disable and self._epoch + 1 in trainer._metrics_collection_epochs  # ty: ignore[unsupported-operator]
             )
         else:
             self._should_collect = not self._settings.collection_disable
@@ -236,7 +237,8 @@ class TLCValidatorMixin(BaseValidator):
         """Add the split name next to the validation description"""
         desc = super().get_desc()
 
-        split = self.dataloader.dataset.display_name.split("-")[-1]  # get final part
+        # get final part
+        split = self.dataloader.dataset.display_name.split("-")[-1]  # ty: ignore[missing-union-attribute]
         initial_spaces = len(desc) - len(desc.lstrip())
         split_centered = split.center(initial_spaces)
         split_str = f"{colorstr(split_centered)}"
@@ -250,7 +252,7 @@ class TLCValidatorMixin(BaseValidator):
         self._verify_model_data_compatibility(model.names)
         self._pre_validation(model)
 
-    def build_dataset(self, table):
+    def build_dataset(self, table):  # ty: ignore[lost-keyword-for-regular-parameter]
         """Build a dataset from a table"""
         raise NotImplementedError("Subclasses must implement this method.")
 
@@ -299,7 +301,7 @@ class TLCValidatorMixin(BaseValidator):
     def _prepared_batch(self, i, batch):
         """Return _prepare_batch(i, batch), cached for the current batch."""
         if i not in self._cur_pbatches:
-            self._cur_pbatches[i] = self._prepare_batch(i, batch)
+            self._cur_pbatches[i] = self._prepare_batch(i, batch)  # ty: ignore[missing-attribute]
         return self._cur_pbatches[i]
 
     def _filtered_pred(self, i, pred):
@@ -325,13 +327,13 @@ class TLCValidatorMixin(BaseValidator):
 
             filtered = self._filtered_pred(i, pred)
             if filtered is None:
-                results.append(self._empty_annotation(h, w))
+                results.append(self._empty_annotation(h, w))  # ty: ignore[missing-attribute]
                 continue
 
             scaled = self._scale_filtered_pred(i, filtered, pbatch)
             scaled.pop(PREDICTION_INDEX, None)  # bookkeeping for the scaling step; not annotation input
-            mapped_classes = [self.data["range_to_3lc_class"][int(c)] for c in scaled["cls"].tolist()]
-            results.append(self._build_annotation(scaled, mapped_classes, h, w))
+            mapped_classes = [self.data["range_to_3lc_class"][int(c)] for c in scaled["cls"].tolist()]  # ty: ignore[not-subscriptable]
+            results.append(self._build_annotation(scaled, mapped_classes, h, w))  # ty: ignore[missing-attribute]
 
         return results
 
@@ -342,7 +344,7 @@ class TLCValidatorMixin(BaseValidator):
         (boxes, keypoints). Tasks whose per-instance geometry is expensive enough that it must be produced for the
         filtered instances only override this — segmentation generates its full-resolution masks here.
         """
-        return self.scale_preds(filtered, pbatch)
+        return self.scale_preds(filtered, pbatch)  # ty: ignore[missing-attribute]
 
     def _add_embeddings_hook(self, model) -> int:
         """Add a hook to extract embeddings from the model, and infer the activation size"""
@@ -533,10 +535,10 @@ class TLCValidatorMixin(BaseValidator):
             batch_metrics.update(self._settings.metrics_collection_function(preds, batch))
 
         if self._settings.image_embeddings_dim > 0:
-            batch_metrics["embeddings"] = self.embeddings
+            batch_metrics["embeddings"] = self.embeddings  # ty: ignore[missing-attribute]
 
         if self._training:
-            batch_metrics[EPOCH] = [self._epoch + 1] * batch_size
+            batch_metrics[EPOCH] = [self._epoch + 1] * batch_size  # ty: ignore[unsupported-operator]
             training_phase = 1 if self._final_validation else 0
             batch_metrics[TRAINING_PHASE] = [training_phase] * batch_size
 
@@ -567,7 +569,7 @@ class TLCValidatorMixin(BaseValidator):
                 ]
 
         self._metrics_writer.add_batch(batch_metrics)
-        self._seen += batch_size
+        self._seen += batch_size  # ty: ignore[unsupported-operator]
 
     @execute_when_collecting
     def _pre_validation(self, model):
@@ -578,7 +580,7 @@ class TLCValidatorMixin(BaseValidator):
         from tlc_ultralytics.utils.embeddings import _prepare_instance_embeddings
 
         if _prepare_instance_embeddings(model, self._settings) and RANK in {-1, 0}:
-            self._run.set_parameters({"3LC/instance_embeddings_dim": 0, "3LC/ground_truth_instance_embeddings": False})
+            self._run.set_parameters({"3LC/instance_embeddings_dim": 0, "3LC/ground_truth_instance_embeddings": False})  # ty: ignore[missing-union-attribute]
 
         # Must run before _get_metrics_schemas: tasks without per-sample loss support disable `collect_loss` here.
         self._prepare_loss_fn(model)
@@ -625,14 +627,14 @@ class TLCValidatorMixin(BaseValidator):
 
         # Only RANK 0 (or single GPU) updates run status
         if RANK in {-1, 0}:
-            self._run.set_status_collecting()
+            self._run.set_status_collecting()  # ty: ignore[missing-union-attribute]
 
         # Rolling writer: flushes to a new metrics table whenever the in-memory buffer
         # exceeds the configured threshold, bounding peak host memory during collection.
         # The flushed tables share a stream and are joined in the Dashboard.
         self._metrics_writer = _RollingMetricsWriter(
-            run_url=self._run.url,
-            foreign_table_url=self.dataloader.dataset.table.url,
+            run_url=self._run.url,  # ty: ignore[missing-union-attribute]
+            foreign_table_url=self.dataloader.dataset.table.url,  # ty: ignore[missing-union-attribute]
             schema=column_schemas,
             max_buffer_bytes=self._settings.metrics_max_buffer_mb * 1024 * 1024,
         )
@@ -661,7 +663,7 @@ class TLCValidatorMixin(BaseValidator):
         table_url_strs = [url.to_str() for url in table_urls]
         pred_instance_counts = list(self._pred_instances_per_table)
         pred_instance_counts += [0] * (len(table_url_strs) - len(pred_instance_counts))
-        input_table_url = self.dataloader.dataset.table.url.to_str()
+        input_table_url = self.dataloader.dataset.table.url.to_str()  # ty: ignore[missing-union-attribute]
 
         # Gather every rank's table urls and metrics infos to RANK 0 in DDP mode
         table_url_strs, metrics_infos, pred_instance_counts, input_table_urls = self._gather_written_tables(
@@ -688,16 +690,16 @@ class TLCValidatorMixin(BaseValidator):
                         self._delete_table_on_disk(tlc.Url(url_str))
                     metrics_infos = reduced_metrics_infos
 
-            self._run.update_metrics(metrics_infos)
+            self._run.update_metrics(metrics_infos)  # ty: ignore[missing-union-attribute]
 
             for url in input_table_urls:
-                self._run.add_input_table(tlc.Url(url))
+                self._run.add_input_table(tlc.Url(url))  # ty: ignore[missing-union-attribute]
 
             # Improve memory usage - don't cache metrics data
             for metrics_info in metrics_infos:
-                ObjectRegistry._delete_object_from_caches(tlc.Url(metrics_info["url"]).to_absolute(self._run.url))
+                ObjectRegistry._delete_object_from_caches(tlc.Url(metrics_info["url"]).to_absolute(self._run.url))  # ty: ignore[missing-union-attribute]
 
-            self._run.set_status_running()
+            self._run.set_status_running()  # ty: ignore[missing-union-attribute]
 
         # Remove hook handles (all ranks)
         if self._settings.image_embeddings_dim > 0 or self._settings.instance_embeddings_dim > 0:
@@ -725,12 +727,12 @@ class TLCValidatorMixin(BaseValidator):
         if RANK < 0:
             return table_url_strs, metrics_infos, pred_instance_counts, [input_table_url]
 
-        world_size = dist.get_world_size()  # ty: ignore[possibly-missing-attribute]
+        world_size = dist.get_world_size()
         payload = (table_url_strs, metrics_infos, pred_instance_counts, input_table_url)
         # gather_object fills this in place on RANK 0 with each rank's payload tuple;
         # annotate so the post-gather element type (not None) is known to the type checker.
-        gathered: list[tuple[list[str], list, list[int], str]] | None = [None] * world_size if RANK == 0 else None
-        dist.gather_object(payload, gathered, dst=0)  # ty: ignore[possibly-missing-attribute]
+        gathered: list[tuple[list[str], list, list[int], str]] | None = [None] * world_size if RANK == 0 else None  # ty: ignore[invalid-assignment]
+        dist.gather_object(payload, gathered, dst=0)
 
         input_table_urls: list[str] = []
         if RANK == 0:
@@ -825,7 +827,7 @@ class TLCValidatorMixin(BaseValidator):
             LOGGER.warning(f"{TLC_COLORSTR}Keeping the metrics tables with raw embedding columns.")
             self._remove_metrics_infos_from_run(reduced_metrics_infos)
             for info in reduced_metrics_infos:
-                self._delete_table_on_disk(tlc.Url(info["url"]).to_absolute(self._run.url))
+                self._delete_table_on_disk(tlc.Url(info["url"]).to_absolute(self._run.url))  # ty: ignore[missing-union-attribute]
             return None
 
         if not reduced_metrics_infos:
@@ -850,7 +852,7 @@ class TLCValidatorMixin(BaseValidator):
             _set_fitted_reducer,
         )
 
-        run_url_str = self._run.url.to_str()
+        run_url_str = self._run.url.to_str()  # ty: ignore[missing-union-attribute]
         reducer = _get_fitted_reducer(run_url_str, "instance")
         if reducer is not None:
             return reducer
@@ -901,7 +903,7 @@ class TLCValidatorMixin(BaseValidator):
             _set_fitted_reducer,
         )
 
-        run_url_str = self._run.url.to_str()
+        run_url_str = self._run.url.to_str()  # ty: ignore[missing-union-attribute]
         reducer = _get_fitted_reducer(run_url_str, "image")
         if reducer is not None:
             return reducer
@@ -1036,8 +1038,8 @@ class TLCValidatorMixin(BaseValidator):
         return _write_rewritten_metrics_table(
             arrow_table=arrow_table,
             schema=dst_schema,
-            run_url=self._run.url,
-            foreign_table_url=self.dataloader.dataset.table.url,
+            run_url=self._run.url,  # ty: ignore[missing-union-attribute]
+            foreign_table_url=self.dataloader.dataset.table.url,  # ty: ignore[missing-union-attribute]
         )
 
     def _compute_reduced_columns(self, source, instance_reducer, image_reducer):
@@ -1166,9 +1168,9 @@ class TLCValidatorMixin(BaseValidator):
         so its registration must be removed to avoid a dangling reference.
         """
         removed_urls = {info["url"] for info in metrics_infos}
-        remaining = [m for m in self._run.metrics if m["url"] not in removed_urls]
-        if len(remaining) != len(self._run.metrics):
-            self._run.update_attributes({"metrics": remaining})
+        remaining = [m for m in self._run.metrics if m["url"] not in removed_urls]  # ty: ignore[missing-union-attribute]
+        if len(remaining) != len(self._run.metrics):  # ty: ignore[missing-union-attribute]
+            self._run.update_attributes({"metrics": remaining})  # ty: ignore[missing-union-attribute]
 
     def _delete_table_on_disk(self, table_url: tlc.Url) -> None:
         """Best-effort removal of an unregistered intermediate metrics table.
@@ -1193,14 +1195,14 @@ class TLCValidatorMixin(BaseValidator):
             return
 
         metrics_writer = tlc.MetricsTableWriter(
-            run_url=self._run.url,
+            run_url=self._run.url,  # ty: ignore[missing-union-attribute]
             schema=self._per_class_metrics_schemas(),
             stream_name=PER_CLASS_METRICS_STREAM_NAME,
         )
 
         epoch = self._epoch + 1 if self._epoch is not None else -1
         training_phase = 1 if self._final_validation else 0
-        num_classes = self.nc + 1  # all classes plus "all"
+        num_classes = self.nc + 1  # all classes plus "all"  # ty: ignore[unsupported-operator]
 
         metrics_batch = (
             {
@@ -1215,8 +1217,8 @@ class TLCValidatorMixin(BaseValidator):
             {
                 FOREIGN_TABLE_ID: [0] * num_classes,
                 LABEL: list(range(num_classes)),
-                NUM_INSTANCES: np.append(self.metrics.nt_per_class, self.metrics.nt_per_class.sum()),
-                NUM_IMAGES: np.append(self.metrics.nt_per_image, np.int64(self.seen)),
+                NUM_INSTANCES: np.append(self.metrics.nt_per_class, self.metrics.nt_per_class.sum()),  # ty: ignore[missing-attribute]
+                NUM_IMAGES: np.append(self.metrics.nt_per_image, np.int64(self.seen)),  # ty: ignore[invalid-argument-type, missing-attribute]
                 **self._generate_per_class_metrics(),
             }
         )
@@ -1231,9 +1233,9 @@ class TLCValidatorMixin(BaseValidator):
         metrics_schemas = {
             TRAINING_PHASE: training_phase_schema(),
             FOREIGN_TABLE_ID: tlc.schemas.ForeignTableIdSchema(
-                self.dataloader.dataset.table.url.to_relative(self._run.url / "metrics").to_str(),
+                self.dataloader.dataset.table.url.to_relative(self._run.url / "metrics").to_str(),  # ty: ignore[missing-union-attribute]
             ),
-            LABEL: tlc.schemas.CategoricalLabelSchema(classes={**self.names, self.nc: "all"}),
+            LABEL: tlc.schemas.CategoricalLabelSchema(classes={**self.names, self.nc: "all"}),  # ty: ignore[invalid-argument-type]
             NUM_IMAGES: tlc.schemas.Int32Schema(
                 description="Number of images with at least one instance of the class",
             ),
@@ -1261,20 +1263,20 @@ class TLCValidatorMixin(BaseValidator):
         # Consider moving this to TLCDetectionValidator when supporting other tasks
         is_segment = self.args.task == "segment"
 
-        precisions = np.zeros(self.nc + 1)
-        recalls = np.zeros(self.nc + 1)
-        mAPs = np.zeros(self.nc + 1)
-        mAP50_95s = np.zeros(self.nc + 1)
+        precisions = np.zeros(self.nc + 1)  # ty: ignore[unsupported-operator]
+        recalls = np.zeros(self.nc + 1)  # ty: ignore[unsupported-operator]
+        mAPs = np.zeros(self.nc + 1)  # ty: ignore[unsupported-operator]
+        mAP50_95s = np.zeros(self.nc + 1)  # ty: ignore[unsupported-operator]
 
-        precisions_seg = np.zeros(self.nc + 1) if is_segment else None
-        recalls_seg = np.zeros(self.nc + 1) if is_segment else None
-        mAPs_seg = np.zeros(self.nc + 1) if is_segment else None
-        mAP50_95s_seg = np.zeros(self.nc + 1) if is_segment else None
+        precisions_seg = np.zeros(self.nc + 1) if is_segment else None  # ty: ignore[unsupported-operator]
+        recalls_seg = np.zeros(self.nc + 1) if is_segment else None  # ty: ignore[unsupported-operator]
+        mAPs_seg = np.zeros(self.nc + 1) if is_segment else None  # ty: ignore[unsupported-operator]
+        mAP50_95s_seg = np.zeros(self.nc + 1) if is_segment else None  # ty: ignore[unsupported-operator]
 
-        for i in range(self.nc):
+        for i in range(self.nc):  # ty: ignore[invalid-argument-type]
             p_seg = r_seg = ap50_seg = ap5095_seg = 0.0
-            if i in self.metrics.ap_class_index:
-                class_results = self.metrics.class_result(np.where(self.metrics.ap_class_index == i)[0][0])
+            if i in self.metrics.ap_class_index:  # ty: ignore[missing-attribute]
+                class_results = self.metrics.class_result(np.where(self.metrics.ap_class_index == i)[0][0])  # ty: ignore[missing-attribute]
                 if self.args.task in ("detect", "obb"):
                     p, r, ap50, ap5095 = class_results
                 else:  # seg and pose
@@ -1288,14 +1290,14 @@ class TLCValidatorMixin(BaseValidator):
             mAP50_95s[i] = ap5095
 
             if self.args.task == "segment":
-                precisions_seg[i] = p_seg
-                recalls_seg[i] = r_seg
-                mAPs_seg[i] = ap50_seg
-                mAP50_95s_seg[i] = ap5095_seg
+                precisions_seg[i] = p_seg  # ty: ignore[invalid-assignment]
+                recalls_seg[i] = r_seg  # ty: ignore[invalid-assignment]
+                mAPs_seg[i] = ap50_seg  # ty: ignore[invalid-assignment]
+                mAP50_95s_seg[i] = ap5095_seg  # ty: ignore[invalid-assignment]
 
         all_p_seg = all_r_seg = all_mAP50_seg = all_mAP50_95_seg = 0.0
 
-        mean_results = self.metrics.mean_results()
+        mean_results = self.metrics.mean_results()  # ty: ignore[missing-attribute]
         if self.args.task in ("detect", "obb"):
             all_p, all_r, all_mAP50, all_mAP50_95 = mean_results
         else:  # seg and pose
@@ -1343,7 +1345,7 @@ class TLCValidatorMixin(BaseValidator):
     def _verify_model_data_compatibility(self, model_class_names):
         """Verify that the model classes match the dataset classes. For a classification model, this amounts to checking
         that the order of the class names match and that they have the same number of classes."""
-        dataset_class_names = self.data["names"]
+        dataset_class_names = self.data["names"]  # ty: ignore[not-subscriptable]
 
         if len(model_class_names) != len(dataset_class_names):
             raise ValueError(

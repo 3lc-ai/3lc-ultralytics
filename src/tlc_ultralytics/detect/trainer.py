@@ -30,7 +30,7 @@ class TLCDetectionTrainer(TLCTrainerMixin, DetectionTrainer):
         mode = kwargs.get("mode") or args[1]
 
         exclude_zero = mode == "val" and self._settings.exclude_zero_weight_collection
-        ultralytics.models.yolo.detect.train.build_yolo_dataset = partial(
+        ultralytics.models.yolo.detect.train.build_yolo_dataset = partial(  # ty: ignore[invalid-assignment]
             build_tlc_yolo_dataset,
             exclude_zero=exclude_zero,
             class_map=self.data["3lc_class_to_range"],

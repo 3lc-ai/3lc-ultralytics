@@ -33,7 +33,7 @@ class TLCClassificationValidator(TLCValidatorMixin, yolo.classify.Classification
     def check_dataset(self, *args, **kwargs):
         return check_tlc_dataset(*args, task="classify", settings=self._settings, **kwargs)
 
-    def build_dataset(self, table):
+    def build_dataset(self, table):  # ty: ignore[lost-keyword-for-regular-parameter]
         return TLCClassificationDataset(
             table=table,
             args=self.args,
@@ -42,7 +42,7 @@ class TLCClassificationValidator(TLCValidatorMixin, yolo.classify.Classification
             image_column_name=self._settings.image_column_name,
             label_column_name=self._settings.label_column_name,
             exclude_zero=self._settings.exclude_zero_weight_collection,
-            class_map=self.data["3lc_class_to_range"],
+            class_map=self.data["3lc_class_to_range"],  # ty: ignore[not-subscriptable]
         )
 
     def _get_metrics_schemas(self):
@@ -50,7 +50,7 @@ class TLCClassificationValidator(TLCValidatorMixin, yolo.classify.Classification
         column_schemas = {
             "loss": tlc.schemas.Float32Schema(display_name="Loss", description="Cross Entropy Loss", writable=False),
             "predicted": tlc.schemas.CategoricalLabelSchema(
-                classes=self.data["names_3lc"],
+                classes=self.data["names_3lc"],  # ty: ignore[not-subscriptable]
                 display_name="Predicted",
                 description="The highest confidence class predicted by the model.",
                 writable=False,
@@ -66,7 +66,7 @@ class TLCClassificationValidator(TLCValidatorMixin, yolo.classify.Classification
             ),
         }
 
-        if len(self.data["names_3lc"]) > 5:
+        if len(self.data["names_3lc"]) > 5:  # ty: ignore[not-subscriptable]
             column_schemas["top5_accuracy"] = tlc.schemas.Float32Schema(
                 display_name="Top-5 Accuracy",
                 description="The correctness of any of the top five confidence predictions",
@@ -82,12 +82,12 @@ class TLCClassificationValidator(TLCValidatorMixin, yolo.classify.Classification
             "loss": torch.nn.functional.nll_loss(
                 torch.log(preds), batch["cls"], reduction="none"
             ),  # nll since preds are normalized
-            "predicted": [self.data["range_to_3lc_class"][int(p)] for p in predicted.tolist()],
+            "predicted": [self.data["range_to_3lc_class"][int(p)] for p in predicted.tolist()],  # ty: ignore[not-subscriptable]
             "confidence": confidence,
             "top1_accuracy": (torch.argmax(preds, dim=1) == batch["cls"]).to(torch.float32),
         }
 
-        if len(self.dataloader.dataset.table.get_value_map(self._settings.label_column_name)) > 5:
+        if len(self.dataloader.dataset.table.get_value_map(self._settings.label_column_name)) > 5:  # ty: ignore[missing-union-attribute]
             _, top5_pred = torch.topk(preds, 5, dim=1)
             labels_expanded = batch["cls"].view(-1, 1).expand_as(top5_pred)
             top5_correct = torch.any(top5_pred == labels_expanded, dim=1)
@@ -125,7 +125,7 @@ class TLCClassificationValidator(TLCValidatorMixin, yolo.classify.Classification
             # Store embeddings
             self_ref = weak_self()
             embeddings = output.detach().cpu().numpy()
-            self_ref.embeddings = embeddings
+            self_ref.embeddings = embeddings  # ty: ignore[invalid-assignment]
 
         # Add forward hook to collect embeddings
         for i, module in enumerate(inner_model.modules()):
@@ -134,5 +134,5 @@ class TLCClassificationValidator(TLCValidatorMixin, yolo.classify.Classification
 
         return activation_size
 
-    def _infer_batch_size(self, preds, batch) -> int:
+    def _infer_batch_size(self, preds, batch) -> int:  # ty: ignore[incompatible-method-override]
         return preds.size(0)

@@ -11,7 +11,7 @@ from tlc_ultralytics.constants import IMAGE_COLUMN_NAME
 from tlc_ultralytics.utils.dataset import resolve_annotation_label_path
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
     import tlc
 
@@ -48,7 +48,7 @@ def check_seg_table(
 
 
 @contextmanager
-def nondeterministic_algorithms() -> Iterator[None]:
+def nondeterministic_algorithms() -> Generator[None]:
     """Turn off PyTorch's deterministic algorithms for the block, restoring the caller's setting afterwards.
 
     Ultralytics training defaults to `deterministic=True`, which calls `torch.use_deterministic_algorithms(True)` for

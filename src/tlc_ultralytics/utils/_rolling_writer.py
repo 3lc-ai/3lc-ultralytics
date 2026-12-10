@@ -22,11 +22,11 @@ from ultralytics.utils import LOGGER, RANK
 from tlc_ultralytics.constants import TLC_COLORSTR
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping, MutableMapping
+    from collections.abc import Generator, Mapping, MutableMapping
 
 
 @contextlib.contextmanager
-def _rank_unique_metrics_table_names() -> Iterator[None]:
+def _rank_unique_metrics_table_names() -> Generator[None]:
     """Make `tlc.MetricsTableWriter`s constructed in this context name their tables uniquely for this DDP rank.
 
     `MetricsTableWriter` picks its table name at construction with a check-then-write `create_unique()` on
@@ -40,7 +40,7 @@ def _rank_unique_metrics_table_names() -> Iterator[None]:
         return
 
     original_name = _tlc_metrics_writer._FIRST_METRICS_TABLE_NAME
-    _tlc_metrics_writer._FIRST_METRICS_TABLE_NAME = f"metrics_rank{RANK}_0000"
+    _tlc_metrics_writer._FIRST_METRICS_TABLE_NAME = f"metrics_rank{RANK}_0000"  # ty: ignore[invalid-assignment]
     try:
         yield
     finally:

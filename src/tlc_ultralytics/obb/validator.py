@@ -23,7 +23,7 @@ class TLCOBBValidator(TLCDetectionValidator, OBBValidator):
         # reduced during the end-of-pass rewrite).
         return {
             "oriented_bbs_2d_predicted": tlc.data_types.OrientedBoundingBoxes2D.schema(
-                classes=self.data["names_3lc"],
+                classes=self.data["names_3lc"],  # ty: ignore[not-subscriptable]
                 include_per_instance_confidence=True,
             ),
         }
@@ -43,7 +43,7 @@ class TLCOBBValidator(TLCDetectionValidator, OBBValidator):
         # OrientedBoundingBoxes2D stores all OBBs in a single (N, 5) ndarray.
         return tlc.data_types.OrientedBoundingBoxes2D(
             obbs=scaled["bboxes"].cpu().numpy().astype("float32"),
-            labels=[int(c) for c in mapped_classes],
+            labels=[int(c) for c in mapped_classes],  # ty: ignore[invalid-argument-type]
             confidences=scaled["conf"].cpu().numpy().astype("float32").tolist(),
             x_max=w,
             y_max=h,

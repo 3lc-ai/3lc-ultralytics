@@ -27,7 +27,7 @@ class TLCDetectionValidator(TLCValidatorMixin, DetectionValidator):
     def check_dataset(self, *args, **kwargs):
         return check_tlc_dataset(*args, task="detect", settings=self._settings, **kwargs)
 
-    def build_dataset(self, table, mode="val", batch=None):
+    def build_dataset(self, table, mode="val", batch=None):  # ty: ignore[lost-keyword-for-regular-parameter]
         return build_tlc_yolo_dataset(
             self.args,
             table,
@@ -36,7 +36,7 @@ class TLCDetectionValidator(TLCValidatorMixin, DetectionValidator):
             mode=mode,
             stride=self.stride,
             exclude_zero=self._settings.exclude_zero_weight_collection,
-            class_map=self.data["3lc_class_to_range"],
+            class_map=self.data["3lc_class_to_range"],  # ty: ignore[not-subscriptable]
             split=self.args.split,
             image_column_name=self._settings.image_column_name,
             label_column_name=self._settings.label_column_name,
@@ -52,7 +52,7 @@ class TLCDetectionValidator(TLCValidatorMixin, DetectionValidator):
             if self._settings.collect_loss
             else {}
         )
-        bbox_schema = yolo_predicted_bounding_box_schema(self.data["names_3lc"])
+        bbox_schema = yolo_predicted_bounding_box_schema(self.data["names_3lc"])  # ty: ignore[not-subscriptable]
 
         # Instance-embedding columns (raw + reduced) are added by the mixin in
         # _pre_validation / _reduce_and_rewrite_raw_tables — task validators only
@@ -119,7 +119,7 @@ class TLCDetectionValidator(TLCValidatorMixin, DetectionValidator):
             self_ref = weak_self()
             flattened_output = torch.nn.functional.adaptive_avg_pool2d(output, (1, 1)).squeeze(-1).squeeze(-1)
             embeddings = flattened_output.detach().cpu().numpy()
-            self_ref.embeddings = embeddings
+            self_ref.embeddings = embeddings  # ty: ignore[invalid-assignment]
 
         # Add forward hook to collect embeddings
         for i, module in enumerate(model.model):
@@ -129,5 +129,5 @@ class TLCDetectionValidator(TLCValidatorMixin, DetectionValidator):
         activation_size = model.model[sppf_index]._modules["cv2"]._modules["conv"].out_channels
         return activation_size
 
-    def _infer_batch_size(self, preds, batch) -> int:
+    def _infer_batch_size(self, preds, batch) -> int:  # ty: ignore[incompatible-method-override]
         return len(batch["im_file"])

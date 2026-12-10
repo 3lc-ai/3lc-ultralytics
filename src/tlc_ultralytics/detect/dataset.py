@@ -124,13 +124,13 @@ class BaseTLCYOLODataset(TLCDatasetMixin, YOLODataset):
         self._image_column_name = image_column_name
         self._label_column_name = label_column_name
 
-        super().__init__(table, data=data, **kwargs)
+        super().__init__(table, data=data, **kwargs)  # ty: ignore[invalid-argument-type]
         self._post_init()
 
-    def get_img_files(self, _):
+    def get_img_files(self, _):  # ty: ignore[lost-keyword-for-regular-parameter]
         """Images are read in `get_labels` to avoid two loops, return empty list here."""
         im_files, labels = self._get_rows_from_table()
-        check_file_speeds(im_files, prefix=colorstr(self.prefix + ":") + " ")
+        check_file_speeds(im_files, prefix=colorstr(self.prefix + ":") + " ")  # ty: ignore[invalid-argument-type]
         self.labels = labels
         self.im_files = im_files
         return self.im_files
@@ -174,7 +174,7 @@ class TLCYOLODetectionDataset(BaseTLCYOLODataset):
         :param label_column_name: Name of the label column in the table
         """
         # Determine the annotation column name and whether this is a legacy-format table
-        column_name = label_column_name.split(".")[0]
+        column_name = label_column_name.split(".")[0]  # ty: ignore[missing-union-attribute]
         ann_col = AnnotationHelper.get(table, column_name)
         self._annotation_column = column_name
         self._is_legacy_bb = ann_col.type is AnnotationType.LEGACY_BOUNDING_BOXES
@@ -197,7 +197,7 @@ class TLCYOLODetectionDataset(BaseTLCYOLODataset):
 
         # Get BoundingBoxes2D — handles both legacy and new format
         if self._is_legacy_bb:
-            bb2d = BoundingBoxes2D.from_legacy_row(raw, self._bb_schema)
+            bb2d = BoundingBoxes2D.from_legacy_row(raw, self._bb_schema)  # ty: ignore[invalid-argument-type]
         else:
             bb2d = BoundingBoxes2D.from_row(raw)
 
@@ -232,7 +232,7 @@ class TLCYOLODetectionDataset(BaseTLCYOLODataset):
         valid_labels = bb2d.labels[valid]
         classes = np.array(
             [
-                map_label(self._class_map, lbl, self.table, self._label_column_name, "detect", example_id)
+                map_label(self._class_map, lbl, self.table, self._label_column_name, "detect", example_id)  # ty: ignore[invalid-argument-type]
                 for lbl in valid_labels
             ],
             dtype=np.float32,
@@ -293,7 +293,7 @@ class TLCYOLOSegmentationDataset(BaseTLCYOLODataset):
         table was authored. YOLO consumes relative segments directly, so no further
         normalization is performed here.
         """
-        column_name, _, _ = self._label_column_name.split(".")
+        column_name, _, _ = self._label_column_name.split(".")  # ty: ignore[missing-union-attribute]
 
         # The row view holds the raw, serialized segmentation dict.
         raw_segmentations = row[column_name]
@@ -326,7 +326,7 @@ class TLCYOLOSegmentationDataset(BaseTLCYOLODataset):
                 continue
 
             classes.append(
-                map_label(self._class_map, category, self.table, self._label_column_name, "segment", example_id)
+                map_label(self._class_map, category, self.table, self._label_column_name, "segment", example_id)  # ty: ignore[invalid-argument-type]
             )
             row_segments = np.array(polygon, dtype=np.float32).reshape(-1, 2)
             segments.append(row_segments)

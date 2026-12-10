@@ -43,7 +43,7 @@ class TLCPoseTrainer(PoseTrainer, TLCDetectionTrainer):
         oks_sigmas = self._settings.oks_sigmas or self.data.get("oks_sigmas")
         if oks_sigmas is not None:
             # Attach to model so the pose loss and v8UnreducedPoseLoss can pick it up
-            self.model.oks_sigmas = oks_sigmas
+            self.model.oks_sigmas = oks_sigmas  # ty: ignore[invalid-assignment]
 
     def _print_task_specific_parameters(self):
         """Print task-specific parameters to the console."""

@@ -87,7 +87,7 @@ def _fit_embeddings_reducer(
         reducer = pacmap.PaCMAP(n_components=n_components, **reducer_args)
         reducer.fit(sample)
     elif method == "umap":
-        import umap  # ty: ignore[unresolved-import]
+        import umap  # ty: ignore[import-not-found]
 
         reducer = umap.UMAP(n_components=n_components, **reducer_args)
         reducer.fit(sample)
@@ -129,7 +129,7 @@ def _read_raw_embedding_column(column: pa.Array | pa.ChunkedArray) -> tuple[np.n
         column holds no instances, and per_row_counts has one instance count per table row.
     """
     # A declared-but-never-written column reads back as nulls, whose list length is null rather than 0.
-    lengths = pc.fill_null(pc.list_value_length(column), 0)
+    lengths = pc.fill_null(pc.list_value_length(column), 0)  # ty: ignore[missing-attribute]
     per_row_counts = lengths.to_numpy(zero_copy_only=False).astype(np.int64)
 
     total_instances = int(per_row_counts.sum())
@@ -220,7 +220,7 @@ def _transform_embeddings(
     reduced_parts = []
     for start in range(0, total_instances, _TRANSFORM_BATCH_SIZE):
         end = min(start + _TRANSFORM_BATCH_SIZE, total_instances)
-        reduced_parts.append(reducer.transform(all_embeddings[start:end]).astype(np.float32))
+        reduced_parts.append(reducer.transform(all_embeddings[start:end]).astype(np.float32))  # ty: ignore[missing-attribute]
         if progress_callback:
             progress_callback("transform", end, total_instances)
         if pbar is not None:
